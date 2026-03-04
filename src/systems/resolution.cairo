@@ -9,6 +9,7 @@ pub mod resolution {
     use siege_dojo::models::match_state::{MatchState, MatchStatus};
     use siege_dojo::models::node_state::{NodeState, NodeOwner};
     use siege_dojo::models::round_moves::RoundMoves;
+    use siege_dojo::models::events::{RoundResolved, MatchFinished};
 
     #[generate_trait]
     impl InternalImpl of InternalTrait {
@@ -70,6 +71,8 @@ pub mod resolution {
             state.vault_a_hp = hp_a;
             state.vault_b_hp = hp_b;
 
+            world.emit_event(@RoundResolved { match_id, round, vault_a_hp: hp_a, vault_b_hp: hp_b });
+
             // Node contests
             let mut n: u8 = 0;
             while n < 3 {
@@ -92,9 +95,13 @@ pub mod resolution {
             // Win condition
             if hp_a == 0 || hp_b == 0 {
                 state.status = MatchStatus::Finished;
+                let winner = if hp_a == 0 && hp_b == 0 { 0_u8 } else if hp_a == 0 { 2_u8 } else { 1_u8 };
+                world.emit_event(@MatchFinished { match_id, winner_team: winner });
             } else if state.current_round >= 10 {
                 // Max round limit reached — game ends, winner by HP
                 state.status = MatchStatus::Finished;
+                let winner = if hp_a == hp_b { 0_u8 } else if hp_a < hp_b { 2_u8 } else { 1_u8 };
+                world.emit_event(@MatchFinished { match_id, winner_team: winner });
             } else {
                 state.current_round = round + 1;
             }

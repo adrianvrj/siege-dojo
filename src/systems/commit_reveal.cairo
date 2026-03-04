@@ -30,6 +30,7 @@ pub mod commit_reveal {
     use siege_dojo::models::node_state::{NodeState, NodeOwner};
     use siege_dojo::models::commitment::Commitment;
     use siege_dojo::models::round_moves::RoundMoves;
+    use siege_dojo::models::events::{MoveCommitted, MoveRevealed};
     use siege_dojo::systems::resolution::{IResolutionDispatcher, IResolutionDispatcherTrait};
 
     const COMMIT_TIMEOUT: u64 = 300;
@@ -96,6 +97,8 @@ pub mod commit_reveal {
                 revealed: false,
             });
 
+            world.emit_event(@MoveCommitted { match_id, round, role: role.into() });
+
             let mut rm: RoundMoves = world.read_model((match_id, round));
             rm.commit_count += 1;
 
@@ -152,6 +155,8 @@ pub mod commit_reveal {
 
             c.revealed = true;
             world.write_model(@c);
+
+            world.emit_event(@MoveRevealed { match_id, round, role: role.into() });
 
             let mut rm: RoundMoves = world.read_model((match_id, round));
             rm.reveal_count += 1;
@@ -218,6 +223,8 @@ pub mod commit_reveal {
 
             c.revealed = true;
             world.write_model(@c);
+
+            world.emit_event(@MoveRevealed { match_id, round, role: role.into() });
 
             let mut rm: RoundMoves = world.read_model((match_id, round));
             rm.reveal_count += 1;
